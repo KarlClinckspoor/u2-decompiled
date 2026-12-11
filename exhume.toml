@@ -1,0 +1,20 @@
+# Settings for tools/repocheck.py (Exhume's repocheck with additions). Exhume's own
+# tools/repocheck.py reads ban and allow from here too.
+[repocheck]
+# Ultima II's game data is in files without an extension (see forbid), besides the executables,
+# objects and libraries repocheck always bans. Saved games and dialogue exports are allowed:
+# the owner decided they are fine to publish (2026-12-11).
+ban = []
+# Game files without an extension, and anything exported from the game's data (regular
+# expressions on the path, case-insensitive).
+forbid = ['(^|/)(PIC[A-Z]{3}|MAP[A-Z0-9]{1,4}|MON[A-Z0-9]{1,4}|TLK[A-Z0-9]{1,4})$']
+# Paths exempt from the binary checks.
+allow = []
+# Third-party code under its own licence and rules: not checked at all.
+skip = []
+# Copyright notices of software the repository must never hold (regular expressions, written so
+# that they do not match themselves): Microsoft's MASM and LINK, and Lattice C.
+notices = ['Microsoft[ ]Corporation', 'Microsoft[ ][(]R[)]', 'Lattice,?[ ]Inc']
+
+# Files that must never be committed under any name, by SHA-256 (none recorded yet).
+[repocheck.hashes]
