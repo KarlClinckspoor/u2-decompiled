@@ -2,7 +2,9 @@
 
 State as of 2026-11-09, after the second session (repository, envelope step, relocatable
 source, split into 19 modules, names and comments). Read this first, then docs/NAMING.md
-(conventions) and docs/FINDINGS.md (what the code revealed: bugs, mechanics, patches). The sister project `../u1-decompiled` (docs/HANDOFF.md, MAP.md,
+(conventions) and docs/FINDINGS.md (what the code revealed: bugs, mechanics, patches). docs/ENGINE.md
+explains how the program works, docs/MECHANICS.md the game rules, and docs/LESSONS-DECOMPILATION.md
+what the work taught. The sister project `../u1-decompiled` (docs/HANDOFF.md, MAP.md,
 MATCHING.md) is the model for conventions.
 
 ## Headline
