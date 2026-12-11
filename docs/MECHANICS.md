@@ -6,7 +6,7 @@ magic, money, travel through time and space, dungeons, and the end of the game. 
 the byte-identical assembly in `src/*.ASM` (the ground truth) and the C reading aid in `c/*.c`,
 not from the manual, wikis or play. Where the manual or common knowledge disagree, this is what
 the program does. The claims that were at first only computed from the code have since been run in
-the C test harness (`c/test/`); section 16 says how, and what is still open.
+the C test harness (`c/test/`); section 17 says how, and what is still open.
 
 **Conventions**
 
@@ -29,7 +29,7 @@ the C test harness (`c/test/`); section 16 says how, and what is still open.
   the point is already in `docs/FINDINGS.md`; it was re-checked against the code here.
   **(tested)** means the claim was run in the test harness `c/test/` (the game's C, headless) and
   the assembly of the path exercised was re-read; the key string that reproduces it is given in
-  `code` (notation and method: section 16).
+  `code` (notation and method: section 17).
 - **Map codes and tiles.** A map byte is a tile number × 4 ("map code"); movement and the map
   window work with half codes (map code / 2). Both appear below; the text says which.
 
@@ -56,7 +56,8 @@ Contents: [1 Overview](#1-overview--core-game-loop) ·
 [9 NPCs](#9-npcs--conversation) · [10 Party](#10-party) · [11 Survival](#11-survival-food-hp-healing-status-death--resurrection) ·
 [12 RNG](#12-random-number-generation) · [13 Quest](#13-quest-structure--endgame) ·
 [14 Commands](#14-commands) · [15 Bugs & quirks](#15-notable-bugs-quirks-dead-code--differences-from-the-apple-ii-original) ·
-[16 Testing & open questions](#16-testing-and-what-is-still-open)
+[16 Changes since Ultima I](#16-changes-since-ultima-i) ·
+[17 Testing & open questions](#17-testing-and-what-is-still-open)
 
 ---
 
@@ -134,7 +135,7 @@ dungeons). In order:
    flash per hit (`TEXTIO.ASM:XorPlayerMark` @5255 XORs `AttackMarkBmp`, a 16 × 16 white disc, over
    the player's square at pixel (90h, 50h) for the length of the hit sound, and once more to take
    it away: the figure shows inverted inside a disc. It is the disc `XorAttackMark` @523E puts on
-   the neighbouring square when the player hits) **(tested, 16)**; apply the turn's damage (4.6);
+   the neighbouring square when the player hits) **(tested, 17)**; apply the turn's damage (4.6);
    status lines; on the surface move the time door
    (7.5); then **count down** `LegsParalyzed`, `ArmsParalyzed`, `SleepTurns`, `TimeStopTurns`
    (each stops at 0).
@@ -480,7 +481,7 @@ Consequences:
 
 **The test runs.** One P)ass per turn, the attackers put beside the player with the harness
 cheats, hit points set back to 9999 before every turn; the attacks, hits and T of each turn were
-logged (method: section 16). Every loss observed is one the formulas give, and every one they give
+logged (method: section 17). Every loss observed is one the formulas give, and every one they give
 was observed:
 
 | where | attackers | turns | losses seen, by hits in the turn |
@@ -1560,7 +1561,7 @@ From `docs/FINDINGS.md`, each re-checked against the routine named:
 - **Escape during a title wait** leaves a word on the stack (`WaitForEscape` @0696). (FINDINGS)
 
 Found while writing this document by reading. Those marked **(tested)** were afterwards confirmed
-in the harness (section 16); the others have not been run:
+in the harness (section 17); the others have not been run:
 
 - **Offer's specials are not limited to Earth**: `TimeZone = 3` and `MapType = 2` also match the
   Mars towne (3.2, 9.2). **(tested)**
@@ -1629,9 +1630,134 @@ The repository has no Apple II code, so only what the PC code itself shows can b
 
 ---
 
-## 16. Testing, and what is still open
+## 16. Changes since Ultima I
 
-### 16.1 How the tests were run
+What a player coming from Ultima I would notice, read from the two decompilations. The Ultima I
+side is the sister repository `u1-decompiled`, which holds the **1986/87 Origin PC remake** of
+Ultima I (U1 `overview.md`), not the 1981 Apple II game, so a few of these differences may be the
+remake's rather than the original's **(inferred)**. The software side (one hand-written assembly
+program here, five C programs there) is in [ENGINE.md](ENGINE.md) section 17.
+
+How to read the lines: **Added**, **Kept**, **Changed** or **Removed** says what happened to the
+Ultima I feature. "U1 `page.md`" is a page of `u1-decompiled/docs/mechanics/` and means the U1 side
+is taken from that page (from its docs); "U1 `src/...:name`" is that repository's C, checked for
+the claim. The Ultima II side gives this document's section and the routine, as elsewhere here.
+
+**The biggest changes, in one glance:** time doors between five eras of Earth replace the single
+world of Sosaria; space travel becomes a rocket flown by typed coordinates to nine planets, with no
+space combat; the quest is one kill (Minax) behind a chain of items instead of kings' quests, gems,
+a princess and a time machine; dungeons are fixed maps that need light and tools; there is no
+healing but the kings; death no longer resurrects you.
+
+### 16.1 World and travel
+
+- **Changed.** One world becomes many: U1 is one 168 x 156 map of Sosaria in four lands with 84 places (U1 `world-and-map.md` 1-2); here Earth has five eras of 64 x 64 plus nine planets, with one village, towne, castle, tower and dungeon file per era or planet (7.1, `LOAD.ASM:LoadMapAndMonsters`).
+- **Added.** Time doors: a door moves between four spots per era every 8 surface turns and takes whoever steps on it to another era (7.5, `DUNGEON.ASM:MoveTimeDoor`, `MOVE.ASM:EnterTimeDoor`). U1's only time travel is the one-way time machine to the final battle (U1 `quests-and-progress.md` 1; U1 `src/out/OUTA.C:cmdboard`).
+- **Changed.** Space travel is kept, but by another method: U1 buys a shuttle in a transport shop after 3000 turns and flies a 7 x 7 galaxy of sectors with docking, fuel and shields before landing back on Sosaria (U1 `space-flight.md`; U1 `towns-shops-castles.md` 2.7). Here a rocket found on a map is boarded with an ankh, launched with tri-lithium, and hyperwarps to three typed digits (XENO, YAKO, ZABO) to one of ten worlds or the sun (7.7, `CMDAL.ASM:CmdLaunch`, `SPACE.ASM:SpaceFlight`).
+- **Added.** A rocket launch without reflect or power armour worn kills ("YOU HAVE EXPLODED!"), and a landing off grass kills (7.7, `SPACE.ASM:SpaceFlight`). U1's shuttle has fuel and a shield instead (U1 `space-flight.md` 2).
+- **Removed.** Space combat and the "ace" rank: U1 needs 20 enemy vessels destroyed before the time machine appears (U1 `quests-and-progress.md` 1; U1 `src/out/OUTB.C:princess`); here space holds no ships at all (7.7).
+- **Changed.** Vehicles: U1 sells horse, cart, raft, frigate, aircar and shuttle (U1 `towns-shops-castles.md` 2.7). Here only the horse is sold (`SHOPS.ASM:ShopTransport`); the frigate, plane and rocket stand on maps and need a blue tassle, skull key or ankh to board (7.4, `CMDAL.ASM:CmdBoard`). Cart, raft and aircar are gone.
+- **Added.** The plane flies over any terrain, the whole flight as one command, and lands only on grass (7.4, `CMDAL.ASM:Launch_Plane`).
+- **Changed.** Vehicles and monster speed: in U1 the faster your transport, the more often monsters' steps fail (foot 100%, aircar 25%) (U1 `monsters.md` 3); here only the horse slows them, to one move per two steps (7.4, `MAIN.ASM:OutdoorMonsters`).
+- **Changed.** Towns use the world engine: U1 towns and castles are separate 38 x 18 screens of small tiles, ten layouts shared by 40 places (U1 `world-and-map.md` 4); here they are 64 x 64 maps scrolled like the surface (7.1; ENGINE section 5).
+- **Added.** Terrain that hurts: marsh costs 5 hit points a step and a force field 1000 unless you own the ring (7.3, `MOVE.ASM:CheckStep`). U1 terrain only blocks (U1 `commands.md` 3).
+- **Changed.** The surface wraps plainly (mod 64) (7.3); U1's east-west seam also shifts you by 77 rows (U1 `world-and-map.md` 1).
+- **Changed.** Signs only print the era (7.2, `CMDAL.ASM:CmdEnter`); U1's eight signs and monuments raise an attribute and complete quests (U1 `world-and-map.md` 5).
+- **Added.** Towers: 16 floors climbed upwards, a second kind of 3D place (8.1).
+
+### 16.2 Character creation and stats
+
+- **Changed.** U1 spreads 30 points with the arrow keys over six attributes that start at 10, each at most 25, and all must be spent (U1 `character-creation.md` 2; U1 `src/gen/GEN.C:attrscr`). Here 90 points are typed as numbers, each at least 10, none capped (one can start at 40), and some may be left unspent (2.1, `CHARGEN.ASM:SpendAttrPoints`).
+- **Changed.** Bonuses: sex has no effect in U1 and the fighter gets Strength and Agility +10 (U1 `character-creation.md` 2; U1 `src/gen/GEN.C:pickclas`); here male gives Strength +5, female Charisma +10, and the fighter Strength +15 only (2.2, `CHARGEN.ASM:CreateCharacter`). U1's Bobbit (Wisdom +10, Strength -5) becomes the Hobbit (Wisdom +10, no penalty).
+- **Changed.** Starting kit: U1 begins with 150 hit points, 100 pence, 200 food, a dagger and leather armour (U1 `character-creation.md` 2; U1 `src/gen/GEN.C:chargen`); here 400 hit points, 400 food, 400 gold, bare hands and skin, in 1423 B.C. (2.3).
+- **Removed.** The four-character roster (U1 `character-creation.md` 3): one character per PLAYER file, and creating another needs a blank one (2.1).
+- **Changed.** What attributes do: in U1 all six matter (Stamina against monster hits, Wisdom for spells, Intelligence for spell damage and buying, Charisma for selling) (U1 `combat.md` 1). Here Stamina and Wisdom do nothing and Intelligence and Charisma only set prices (2.4).
+- **Changed.** Level: U1's level is experience / 1000 + 1 and raises monster hit points and the spawn rate (U1 `combat.md`; U1 `monsters.md` 1-2); here it is experience / 100 and only feeds Magic Missile (3.1).
+- **Changed.** Raising attributes: U1 has monuments (+10%), the odd kings' Strength rewards and castle donation squares (U1 `world-and-map.md` 5, `quests-and-progress.md` 3, `towns-shops-castles.md` 3); here only gold offered to the hotel clerk (3.2, `CMDMZ.ASM:CmdOffer`).
+
+### 16.3 Combat
+
+- **Changed.** Damage and hit chance: U1 rolls `rand(2, Strength + 8 x weapon)` and hits on Agility + 50 percent (U1 `combat.md` 2); here damage is fixed at `(8 x weapon + Strength) >> 2` and the hit test is `(rnd >> 1) < Agility` on the BCD byte (4.1, `CMDAL.ASM:CmdAttack`).
+- **Removed.** Ranged weapons: U1's bow, pistol, phazor and blaster shoot 3 squares (U1 `combat.md` 2-3; U1 `src/out/OUTA.C:projectl`); here every weapon, bow and phaser included, hits only the adjacent square (4.2).
+- **Changed.** Fire: U1's frigate cannons and aircar lasers reach 3 squares with an 80% roll (U1 `commands.md` 4); here the frigate's cannon hits the adjacent square with no roll for 32-255 (4.3, `CMDAL.ASM:CmdFire`).
+- **Changed.** Weapons: U1 has 16 (with rope, amulet, wand, staff and triangle), sells up to index 10 and leaves the rest to stealing (U1 `combat.md` 2, `towns-shops-castles.md` 2.4); here ten, 1-8 sold, the quick sword from one person (4.2).
+- **Added.** Equipment limits: a weapon needs agility and armour needs strength (4.2, 4.4, `CMDMZ.ASM:CmdReady`, `CmdWear`); U1's Ready takes anything owned (U1 `commands.md` 6). Armour now has its own W)ear command.
+- **Changed.** Armour: U1 has skin to reflect suit (with a vacuum suit) and each step lowers a monster's hit chance by 8 in 255 (U1 `combat.md` 4); here skin to power armour, P(hit) = (8 - armour) / 16 (4.4, `MAIN.ASM:MonsterAttack`).
+- **Changed.** Monster damage: U1 rolls `rand(1, 2K + 1)` per monster hit (U1 `combat.md` 4); here the turn's hits are summed into one byte and a random bit subset of it is taken, plus 100-300 in towns (4.6, `MAIN.ASM:EndTurn`).
+- **Changed.** Outdoor monsters: U1 has 15 kinds placed by terrain, four of them shooting from 3 squares (U1 `monsters.md` 1); here nine kinds in a fixed rotation, none ranged (4.9, `MAIN.ASM:SpawnMonster`).
+- **Added.** Monster spells: paralysed legs or arms, sleep and a magic missile, with boots, cloak and idol as saves (4.10, `EVENTS.ASM`); U1's specials are underground only (armour eaten, food or a weapon stolen, Intelligence halved) (U1 `combat.md` 6).
+- **Changed.** Spawning: U1 spawns only while 10 or fewer monsters are out, on 13% to 80% of turns by experience, and deletes them when you leave a land (U1 `monsters.md` 2; U1 `src/out/OUTC.C:spawnmon`); here 31 slots, 12.3% a turn, never deleted, and saved with Earth's surface (4.9, 7.6).
+- **Changed.** Rewards: U1 pays 11-50 pence and up to 50 experience by monster (U1 `monsters.md` 1); here 1-17 gold and 1-4 experience (0-7 underground) (3.1).
+- **Kept.** Hitting anyone in a town turns the guards on you (U1 `combat.md` 5; here 4.1, `EVENTS.ASM:AlertTownGuards`). U1's guard damage grows with your current hit points; here the town's hundreds do the same work (4.6).
+
+### 16.4 Magic
+
+- **Changed.** Casting needs a wand or staff and works only in towers and dungeons (5.1, `CMDAL.ASM:CmdCast`). In U1 Magic Missile and Kill also work outdoors, and wands and staffs are readied as weapons that multiply Magic Missile (U1 `combat.md` 3, 7; U1 `src/out/OUTA.C:cmdcast`).
+- **Changed.** Spells: U1 has 11 (free Prayer, Open, Unlock, Magic Missile, Steal, Ladder Down and Up, Blink, Create, Destroy, Kill) (U1 `combat.md` 7); here 9 (5.2). Light, Passwall and Surface are new; Open, Unlock, Steal, Create and Destroy are gone; Prayer now costs a charge and is a 1-in-2 Kill.
+- **Changed.** No failure roll: U1 succeeds on Wisdom + 50 percent and never fails a cleric (U1 `combat.md` 3); here a spell fails only by its own rule, and the charge is spent either way (5.1).
+- **Changed.** U1's one magic shop keeps four spells for wizards (U1 `towns-shops-castles.md` 2.5); here a cleric's and a wizard's shop each serve only their class, five charges at a time (6.4).
+- **Changed.** Magic Missile: U1 deals `rand(1, Intelligence)` times the wand's factor (U1 `combat.md` 3); here 30 + 2 x the level byte (5.3).
+- **Added.** Magic items outside spells: the helm's map view, the strange coin's Negate Time, the ring against force fields (5.4).
+
+### 16.5 Items and economy
+
+- **Changed.** Money is gold, not pence counted in copper, silver and gold (U1 `combat.md` 3; here 6.1).
+- **Removed.** Selling: U1 buys back weapons and armour (by Charisma) (U1 `towns-shops-castles.md` 2.2, 2.4); here nothing can be sold (6.2).
+- **Changed.** Prices: U1 uses simple formulas in Intelligence, Wisdom and Charisma (U1 `towns-shops-castles.md` 2.1); here one Fibonacci-like series whose steps depend on the bit length of Intelligence + Charisma (6.3, `INPUT.ASM:CalcPrice`).
+- **Removed.** Stock that grows with the turn count (U1 adds items after 1500 and 3000 turns, U1 `towns-shops-castles.md` 2.4, 2.7); here every shop's list is fixed (6.4).
+- **Added.** Sixteen carried items (ring, wand, staff, boots ... tri-lithium), most only from killed thieves, plus torches, keys and tools (6.1, 4.7). U1's only carried quest items are the four gems (U1 `quests-and-progress.md` 3).
+- **Changed.** The shop is chosen by the quarter of the town you stand in (6.4, `SHOPS.ASM:ShopDispatch`), not by the counter square (U1 `towns-shops-castles.md` 2). The oracle (verses for gold) is new.
+- **Changed.** Giving money: U1 drops pence on donation squares for hit points, spells, attributes, weapons or food (U1 `towns-shops-castles.md` 3); here O)ffer pays only to four special people of the 1990 A.D. towne and the Mars towne (9.2).
+- **Changed.** Stealing: U1 steals at shop counters and catches a thief 14.5% of the time, others 30% (U1 `towns-shops-castles.md` 4); here only food in villages and arms in townes, thieves succeed 50%, others 25%, and a failure alerts the guards 1 time in 8 (9.4, `CMDMZ.ASM:CmdSteal`).
+- **Removed.** Castle storerooms and the king's permission to take from them (U1 `towns-shops-castles.md` 5); G)et now picks up armour and weapons lying in castles and opens chests (6.6, `CMDAL.ASM:CmdGet`).
+
+### 16.6 NPCs and conversation
+
+- **Added.** People talk: a townsperson with a talk number says one line from the town's TLK file through T)ransact (9.1, `CMDMZ.ASM:CmdTransact`, `LOAD.ASM:LoadTalkFile`). In U1 Transact works only at counters and kings, and the entities say nothing (U1 `towns-shops-castles.md` 2, 7).
+- **Changed.** Kings: U1 trades pence for 1.5 hit points each or gives a quest (U1 `towns-shops-castles.md` 7); here a 50-gold tribute buys 300, 200 or 100 hit points and there are no quests (9.3).
+- **Removed.** The princess and the jester's key (U1 `towns-shops-castles.md` 6, 8). Keys now come from killed guards and open locked doors (9.6, `CMDMZ.ASM:CmdUnlock`).
+- **Changed.** The pub: U1 sells ale for a penny with gossip and the seduction event (U1 `towns-shops-castles.md` 2.6); here a drink costs 5 gold and tips about items are bought with gold (6.4, `SHOPS.ASM:ShopPub`).
+- **Removed.** The thieving bard and jester and the wench (U1 `monsters.md` 5); the outdoor thief now steals items (4.10).
+
+### 16.7 Dungeons
+
+- **Changed.** Stored, not generated: U1 generates every 11 x 11 level from the character seed, the entrance and the level, ten levels deep, one generator for all 36 dungeons (U1 `dungeons.md` 1-3; U1 `src/out/OUTB.C:dungseed`, `mkdung`); here every tower and dungeon is 16 fixed levels of 16 x 16 in a file (8.1).
+- **Added.** Light: without a torch or the Light spell the view is dark, for 150 turns each (8.3, `CMDAL.ASM:CmdIgniteTorch`); U1 always draws the view (U1 `dungeons.md` 8).
+- **Changed.** Traps: U1 has only chest traps on Unlock, costing the level in hit points, safe for thieves (U1 `dungeons.md` 6); here a trap can spring on any step forward and kills unless you carry tools (8.2, `DUNGEON.ASM:DungeonAdvance`).
+- **Changed.** Treasure: U1's chests (Unlock) and coffins (Open, which may release a monster) pay pence (U1 `dungeons.md` 6); here G)et on a chest gives gold, a weapon or armour, or tri-lithium on level 15 (6.6).
+- **Changed.** Secret doors are walked through (8.2); U1 needs I)nform to find them (U1 `dungeons.md` 1).
+- **Changed.** Monsters: U1 has 25 kinds, five per pair of levels, three on a level (U1 `monsters.md` 4); here 7 kinds, two per level, refilled every turn (8.4, `EVENTS.ASM:SpawnDungeonMonsters`).
+- **Removed.** The exit bonus of twice the experience earned as hit points (U1 `dungeons.md` 2).
+- **Changed.** Down arrow retreats a step (8.2); in U1 it turns around (U1 `dungeons.md` 4).
+
+### 16.8 Time, food, healing and death
+
+- **Changed.** Food: U1 eats one unit every few turns on the surface only, the period set by the vehicle (U1 `src/out/OUTC.C:foodtick`; U1 `out-state.md`); here food is paid per step (0.19, mounted 0.38), 0.10 per space bar and per underground turn, while P)ass, the frigate and the plane cost nothing (11.1, `MOVE.ASM:StepOnFoot`, `EVENTS.ASM:EatFood`).
+- **Removed.** The turn counter that opens shop stock (U1 `commands.md` 1); the only clocks here are the time door timer and the spawn counter (1.2, 4.9).
+- **Changed.** Healing: U1 adds hit points from kings, town donations, the princess, leaving a dungeon and Prayer (U1 `combat.md` 3, `towns-shops-castles.md` 3, 7, 8, `dungeons.md` 2); here only kings do (11.2).
+- **Changed.** Death: U1 resurrects you with 99 hit points and food but takes every weapon and all pence (U1 `combat.md` 9; U1 `src/origin/OOC47C.ASM`); here the program hangs and a reboot resumes from the last automatic save (11.4, `MAIN.ASM:PlayerDies`).
+
+### 16.9 Quest and ending
+
+- **Changed.** The goal: U1 collects four gems from the even kings' quests, rescues a princess as a level-8 ace to get the time machine, then fights Mondain and his gem in a separate arena (U1 `quests-and-progress.md` 1, `final-battle.md`). Here you kill Minax in the Legends castle with A)ttack; the ring (Father Antos, then the old man), a rocket, an ankh, tri-lithium and reflect armour are what the code makes necessary (13.2, `ENDGAME.ASM:MinaxDead`).
+- **Removed.** Kings' quests and quest flags (U1 `quests-and-progress.md` 2-3); nothing here checks progress (13.1).
+- **Changed.** The last fight is on an ordinary map: Minax curses from 3 squares and warps between (60, 3) and (3, 60) when hit (9.7); U1's Mondain has a special arena, two forms and a gem to destroy (U1 `final-battle.md` 3).
+- **Kept.** The game ends in an endless loop with no return to play (13.4; U1 `final-battle.md`).
+
+### 16.10 Interface and commands
+
+- **Changed.** All 26 letters are commands (14). New: D)escend, I)gnite, J)ump, L)aunch, M)agic, N)egate time, O)ffer, P)ass, V)iew, W)ear, Y)ell. Gone: U1's D)rop, I)nform, N)oise, O)pen, the storeroom G)et and the keypad digits 8 2 6 4 for attacking (U1 `commands.md` 2).
+- **Changed.** U1's R)eady covers weapon, armour and spell; here R)eady, W)ear and M)agic split them (14).
+- **Changed.** Sound is toggled with Ctrl-S and not saved (1.4); U1's N)oise is saved in the record (U1 `commands.md` 9).
+- **Added.** A speed setting on Ctrl-Left and Ctrl-Right, saved in PLAYER (1.4).
+- **Kept.** Q)uit saves outdoors and play goes on (14, `CMDMZ.ASM:CmdQuit`; U1 `commands.md` 9); here the game also saves itself on entering places, at time doors and at a launch from Earth (7.6).
+- **Kept.** Waiting long enough without a key passes the turn (1.2; U1 `commands.md` 1), and Z)tats shows the character sheet (14; U1 `commands.md` 9).
+
+---
+
+## 17. Testing, and what is still open
+
+### 17.1 How the tests were run
 
 The claims this document first drew only from reading were run in the harness of `c/test/` (its
 README describes it). `python3 c/test/run.py` builds it and makes the standard character: 15 in all
@@ -1668,7 +1794,7 @@ What the method can and cannot show:
   what the FCB open of a missing file returns under DOS. Real-time behaviour (delays, the idle
   time-outs) is not modelled.
 
-### 16.2 The former open questions
+### 17.2 The former open questions
 
 | # | question | result | where |
 |---|---|---|---|
@@ -1679,7 +1805,7 @@ What the method can and cannot show:
 | 5 | Is the off-course destination random? | **settled**: no, it is (7, 1, 1) every time | 12, 7.7 |
 | 6 | What `XorPlayerMark` draws | **settled**: a white disc XOR-ed over the player's square | 1.2 |
 | 7 | Bit 3 of a dungeon cell | **settled**: nothing sets it; it is the unused top bit of a 4-bit monster field | 8.1 |
-| 8 | What the 1989 patch changed | **still open** | 16.3 |
+| 8 | What the 1989 patch changed | **still open** | 17.3 |
 | 9 | Can character creation reach the best price class? | **settled**: no (exhaustive enumeration) | 6.3 |
 | 10 | Stale time doors after a rocket trip | **corrected**: a rocket trip leaves none; the Legends castle exits do, and that door is removed again | 7.5 |
 
@@ -1687,7 +1813,7 @@ Also checked on the way: no hit point regeneration (11.2), P)ass free and the sp
 (11.1), the first time door after 256 surface turns (2.3), the dungeon monsters' hit point formula
 (8.4), the weapon damage table and the hit chance (4.1), the armour's hit chances (4.4).
 
-### 16.3 Still open
+### 17.3 Still open
 
 1. **The 1983 Sierra PC release**: what Origin's 1989 patch changed. The repository holds only the
    1989 program. What it shows of the patch is in 15.2 and FINDINGS: disk prompts jumped over, calls
@@ -1706,11 +1832,11 @@ Also checked on the way: no hit point regeneration (11.2), P)ass free and the sp
    limits (5.4), the Magic Missile wrap from level 71 (5.3), Steal's stale slot (9.4), the plane
    flight as one command (7.4), and death and restart (11.4).
 
-### 16.4 Corrections from testing
+### 17.4 Corrections from testing
 
 Where a test contradicted or sharpened what this document said before:
 
-- **Stale time doors** (was 16, item 10): a map saved at a rocket launch does not end up with two
+- **Stale time doors** (was 17, item 10): a map saved at a rocket launch does not end up with two
   doors. The launch saves map and PLAYER together and the door timer does not run off Earth, so
   the door is consistent on return. A door is left behind only on the Legends surface, by leaving
   through the castle, and it is not permanent: `MoveTimeDoor` adopts and removes it when the cycle
