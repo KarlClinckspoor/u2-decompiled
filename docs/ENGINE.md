@@ -24,7 +24,7 @@ Conventions:
 - `c/*.c` is a reading aid: the same code read as C, one file per module, not byte-matching and
   never run against the game ([../c/README.md](../c/README.md)). Where it and the assembly differ,
   the assembly is right. MECHANICS.md's **(tested)** claims were run in the C harness `c/test/`, not
-  in ULTIMAII.EXE (MECHANICS 16.1).
+  in ULTIMAII.EXE (MECHANICS 17.1).
 - Hex numbers end in `h` or are written with four digits, as in the source.
 
 ---
@@ -645,7 +645,7 @@ the default drive. The "WRONG DISK" loop is the remnant of the floppy disk swaps
 `<l>` is the letter in CS (X Earth, G planets, patched by `SetMapFileLetter`), `<z>` the ASCII digit
 of `TimeZone` and `<t>` that of `MapType`, patched into the inline names just before each call
 (`LOAD.ASM` header). HANDOFF lists the shipped files as MAPG*/MAPX* of 4096/4224 bytes and a
-384-byte PLAYER; the program transfers only the first 1000h and 100h bytes (see section 17).
+384-byte PLAYER; the program transfers only the first 1000h and 100h bytes (see section 18).
 
 ### Saving
 
@@ -769,7 +769,7 @@ Assumptions the code makes about this fixed layout:
   `MapBufPtrHi` (@5B21); `DrawViewMonster` relies on the low byte of `MonsterBufPtr` being 0
   (`VIEW3D.ASM` comment). The buffers at DS:1800 and DS:2900 are 256-byte aligned as on the Apple II
   (`EVENTS.ASM` header). Moving the data by an amount that is not a multiple of 100h would therefore
-  misplace these reads **(inferred)**; see section 17.
+  misplace these reads **(inferred)**; see section 18.
 - **Neighbouring buffers.** Dungeon level 16 is the talk buffer and level 17 the first shape page
   (MECHANICS 8.6), because the pages simply continue past the map buffer.
 - **A 256-byte stack** right above the shape buffer (DS:3100-31FF). `MainLoop` resets SP every turn;
@@ -810,7 +810,7 @@ reset, which depends on the star field when phase 2 begins. At the launch that f
 (`SpaceFlight` sets the centre to 80h,40h and calls `ScatterStars`, which resets and reseeds, right
 before `Hyperwarp`, @6A4E-6A51), so the launch's result is a constant of the code. For H)yperwarp the
 field carries over from the command loop; MECHANICS 12 reports (7, 1, 1) in every natural run of the
-C harness and of a separate model. Section 17 compares this with FINDINGS.
+C harness and of a separate model. Section 18 compares this with FINDINGS.
 
 ---
 
@@ -869,14 +869,74 @@ What the repository's own docs and comments support:
 - **U1's ULTIMA.EXE.** The two EXEs carry the same envelope remains (HANDOFF "The envelope"), and
   `tools/postlink.py` rebuilds both. Unlike ULTIMA.EXE, ULTIMAII has no compiler output at all
   (HANDOFF "Code character", "Headline"). Nothing else in the repository relates the two programs'
-  code.
+  code. Section 17 compares them subject by subject.
 
 ---
 
-## 17. Open questions / unverified
+## 17. Changes since Ultima I
+
+The previous game's program in this series is the one in the sister repository `u1-decompiled`:
+the **1986/87 Origin PC remake** of Ultima I (title of its `docs/ENGINE.md`). That program is three
+years younger than this 1983 one, so "since" holds for the games but not for the code: these are
+two independent PC conversions, and on the software side Ultima I is the newer of the two. The game
+rules are compared in [MECHANICS.md](MECHANICS.md) section 16.
+
+**What was already written.** Section 16 here ("U1's ULTIMA.EXE"), HANDOFF "Code character (why
+this is not U1)" and "The envelope = the same one as U1's ULTIMA.EXE", and LESSONS-DECOMPILATION
+section 1 compare the two programs as code: no C here, and the same 1989 envelope remains on both.
+U1's own ENGINE.md section 16.2 has a table of its library against this program (language,
+chaining, keyboard, text, video, delays, RNG, files, sound) and finds them **independent apart from
+the envelope** (U1 ENGINE 16.3). The table below summarizes those and adds the subjects they leave
+out. "U1 ENGINE n" is a section of `u1-decompiled/docs/ENGINE.md`; this program's side cites the
+sections of this document.
+
+| subject | Ultima I PC (u1-decompiled) | Ultima II PC (this program) |
+|---|---|---|
+| language | K&R C (Lattice C 3.10, small model) for all game code, over Origin's support library and the Lattice runtime (U1 ENGINE 1.2, 1.3) | hand-written 8086 assembly, a close transliteration of the 6502 code, no runtime library and no compiler idioms (sections 1, 16; HANDOFF "Code character") |
+| rebuild toolchain | Lattice C 3.10, MASM 3.00, LINK 3.05 (U1 ENGINE 1.3) | MASM 4.00 (or 3.00) and LINK 3.05, then `tools/postlink.py` (section 1) |
+| program structure | five EXEs (ULTIMA, GEN, OUT, SPACE, MONDAIN) that replace each other through Lattice `execl` (U1 ENGINE 1.1, 2.3) | one EXE, `ORG 100h`, 19 modules, one code and one data segment, all transfers near (section 1) |
+| size | 36880 + 20112 + 69858 + 39824 + 31650 bytes; OUT needs about 102 KB and ULTIMA refuses to start below 100 KB free (U1 ENGINE 1.1, 1.6) | 37344 bytes, about 42 KB above the PSP **(inferred**, section 4**)**, and no memory or hardware check at all (section 2) |
+| main loop | a `switch` in each program's `main`, ordinary calls and returns (U1 ENGINE 3.2, 7) | one chain of jumps: every command `jmp EndCommand`, `MainLoop` resets SP every turn; a 26-word jump table is the only indirect branch (section 3) |
+| memory and overlays | the program split is the overlay strategy: the next EXE is loaded over the current one in the same memory block (INT 21h 4B03h); a heap holds only stdio buffers (U1 ENGINE 1.6, 13) | no overlays, heap or DOS memory calls; fixed buffers at DS offsets, and each place replaces the last in one 4 KB map buffer (section 13) |
+| state between parts | command-line letters and the 820-byte record in `inuse.u1` carry the character from program to program (U1 ENGINE 2.3, 4.2) | nothing to carry: space, time doors, towns and dungeons are all inside one program; only `MapType`, `TimeZone` and the file letter change (sections 5, 9) |
+| world data | the whole overworld in one file, MAP.BIN (168 x 156 cells of 4 bits), and all towns and castles in TCD.BIN (ten 38 x 18 maps) (U1 ENGINE 5, 9.2) | one MAP, MON and TLK file per place, named by a letter (X Earth, G planets), the era or planet digit and the place-type digit; 4 KB maps of one byte per square (sections 5, 9) |
+| dungeons and space | generated: dungeon levels and the galaxy are rebuilt from a per-character seed in the record, never stored (U1 ENGINE 5, 14) | stored: every tower and dungeon is 16 pages of 16 x 16 cells in its map file; space is only three coordinates checked against a planet table (section 5) |
+| map view | a 19 x 9 scrolling byte buffer; a step shifts it and fetches only the new edge (U1 ENGINE 5, 6.4) | a 20 x 10 tile cache compared with the last drawn one, so only changed tiles are redrawn (section 6) |
+| town view | 38 x 18 tiles of 8 x 8 from a separate tile file (U1 ENGINE 6.4) | the same 16 x 16 tiles and map window as the surface; towns differ only by an edge tile (`OffMapTile`) instead of wrapping (section 5) |
+| video | CGA, EGA and Tandy through one row table, with adapter detection; a monochrome EGA is refused (U1 ENGINE 6.1, 15.3) | CGA mode 4 only, hard-coded, through a per-line segment table (sections 2, 6) |
+| text | BIOS teletype (INT 10h AH=0Eh) (U1 ENGINE 6.2) | BIOS write with attribute (INT 10h AH=09h); strings stored inline after the call (section 6) |
+| 3D view | wall insets for depths 0-5; monsters as vector stroke lists scaled by depth, named on the message line (U1 ENGINE 6.4) | one coordinate table for depths 0-7; the nearest monster drawn in 4 x 4 blocks from a page of the MONSTERS file, a generic shape when far (section 6) |
+| input | DOS direct console I/O (INT 21h AH=06h) with an animated cursor; idle Pass after 1500 polls (U1 ENGINE 7) | BIOS keyboard (INT 16h), Ctrl-S and the speed keys handled inside `ReadKey`; idle Pass after 40h x 256 polls (sections 3, 7). Both flush type-ahead |
+| timing | a BIOS timer hook (INT 1Ch, 18.2 Hz) installed for each wait, plus vertical retrace waits (U1 ENGINE 3.5) | no timer at all: poll counts and busy loops; the 1983 CPU calibration is dead code and the delay table is all zeros by default (section 3) |
+| sound | PC speaker toggled through port 61h in counted loops, ten fixed effects; the on/off flag is in the record (U1 ENGINE 8) | PIT channel 2 square waves, tones and sweeps with lengths scaled by `ToneDelay`; the Ctrl-S flag is not saved (section 8) |
+| files | Lattice stdio over DOS 2 handles; a DOS error loops on "Insert Ultima I diskette" (U1 ENGINE 9.1, 15.2) | DOS 1.x FCBs, current directory only, one routine for every file; a failed open loops on "WRONG DISK" (section 9) |
+| save format | an 820-byte record in one of four slot files, with the overworld's 40 objects inside it; the slot file is written only by Quit (U1 ENGINE 4.2, 9.3) | a 256-byte PLAYER record, plus the game's own MAPX/MONX files of Earth overwritten in place; written automatically at entrances, time doors and launches as well (sections 4, 9) |
+| numbers | 16-bit C integers, shown capped at 9999 (U1 `docs/mechanics/combat.md` 1) | packed BCD with `daa`/`das`, wrapping 99 to 00 without a check (section 12) |
+| conversation | none: all text is C literals and pointer tables (U1 ENGINE 10) | still no script, but talk is now data: a 256-byte TLK file per town, linked to a person by the mood byte in its MON file (section 10) |
+| monster AI | one axis at a time, the order taken from the alternating low bit of Lattice `rand()`; a "+1000 moved" mark in dungeon cells (U1 ENGINE 11) | the diagonal step first, then y, then x; monsters live in parallel 32-byte arrays and are written into the map itself (sections 4, 11) |
+| random numbers | `x = ror3(x + 9248h)`, reseeded from the character seed and the DOS clock (U1 ENGINE 14) | a 6-byte additive lagged generator, seeded once from the BIOS tick; a second generator for the star field (section 14) |
+| copy protection | none in the code; ULTIMA.EXE carries inert remains of a 1989 loader envelope (U1 ENGINE 15.1) | the same: the same envelope remains, which `tools/postlink.py` rebuilds for both EXEs (sections 1, 15) |
+| ending the program | MONDAIN's victory freezes in `waittick(0)` (U1 ENGINE 3.5) | there is no exit call anywhere: death, the sun and the victory all loop forever (section 2) |
+
+**How much carried over.** Nothing that the code shows. No routine, table or constant of this program
+reappears in Ultima I's game code or library (U1 ENGINE 16.2-16.3, comparing its `src/origin/` with
+`src/*.ASM` here), and nothing here relates to Ultima I's code beyond the envelope (section 16). The
+one module U1's library did take from an earlier game, the PC-speaker sound routines, came from the
+Ultima III PC library, not from this program (U1 ENGINE 16.2), whose sound drives the timer chip
+instead (section 8). Shared ideas without shared code: the turn ends when a key or a poll count
+runs out, disk errors retry until the file appears, and data files are raw memory images with no
+header or checksum (section 9; U1 ENGINE 9.2).
+
+**One correction to U1's table.** U1 ENGINE 16.2 describes this program's delays as "CPU loops
+calibrated against the BIOS clock". The calibration is in the 1983 code, but in this 1989 binary it
+is dead bytes behind `SetDefaultSpeed`, so no live code reads the clock after start-up (section 3).
+
+---
+
+## 18. Open questions / unverified
 
 1. **Hyperwarp off course: FINDINGS vs MECHANICS.** FINDINGS "Game mechanics" (lines 151-152) says
-   the ship goes off course to "coordinates 0-7". MECHANICS 7.7, 12, 15.1, 16.2 (item 5) and 16.4
+   the ship goes off course to "coordinates 0-7". MECHANICS 7.7, 12, 15.1, 17.2 (item 5) and 17.4
    say it always lands at (7, 1, 1). The code (`SPACE.ASM` `Hyperwarp` @6E86-6EBD) takes each
    coordinate as `StarRnd() & 7` after `ResetStarRnd` at @6E4F, so 0-7 is the possible range, but the
    generator is deterministic and reset inside the same routine. For the launch the whole input is
@@ -890,7 +950,7 @@ What the repository's own docs and comments support:
    planet elsewhere?"), and the `U2DATA.ASM` comment ("planet number?"), leave it open. The code
    settles it: `SPACE.ASM` `SpaceLand_Planet` stores `Planet` into `TimeZone` (@7238), and landing on
    Earth always sets `TimeZone = 4` (@71FE). MECHANICS 7.1 already says so.
-3. **What `XorPlayerMark` draws.** FINDINGS "Still unknown" lists it; MECHANICS 16.2 item 6 and 1.2
+3. **What `XorPlayerMark` draws.** FINDINGS "Still unknown" lists it; MECHANICS 17.2 item 6 and 1.2
    settle it (a 16x16 white disc, `AttackMarkBmp`, XORed), and the `TEXTIO.ASM` comment describes the
    same bitmap.
 4. **String terminator.** HANDOFF "Code character" says strings are "terminated with 0x8D (high-bit
